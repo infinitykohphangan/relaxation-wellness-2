@@ -113,7 +113,7 @@ const inviteUrl = code => location.origin + location.pathname + '?ref=' + encode
 
 const ClientApp = ({ m, toast }) => {
   const [state, setState] = useState({ loading: true });
-  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [optin, setOptin] = useState(false); const [bd, setBd] = useState(''); const [bmo, setBmo] = useState(''); const [busy, setBusy] = useState(false); const [qr, setQr] = useState(false); const [inv, setInv] = useState(false); const [bump, setBump] = useState(0);
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [wa, setWa] = useState(''); const [optin, setOptin] = useState(false); const [bd, setBd] = useState(''); const [bmo, setBmo] = useState(''); const [busy, setBusy] = useState(false); const [qr, setQr] = useState(false); const [inv, setInv] = useState(false); const [bump, setBump] = useState(0);
   const prev = useRef(null); const seenRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -138,7 +138,8 @@ const ClientApp = ({ m, toast }) => {
   const join = async e => {
     e.preventDefault(); if (!name.trim()) return; setBusy(true);
     const em = email.trim(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setBusy(false); return toast('Please check your email address'); }
-    const { error } = await sb.auth.signInAnonymously({ options: { data: { full_name: name.trim(), email: em || null, marketing_opt_in: !!(em && optin), birth_day: bd && bmo ? +bd : null, birth_month: bd && bmo ? +bmo : null, ref: getRef() } } });
+    const ph = wa.replace(/[^\d+]/g, ''); if (ph && !/^\+?\d{8,15}$/.test(ph)) { setBusy(false); return toast('Please check your WhatsApp number (with country code)'); }
+    const { error } = await sb.auth.signInAnonymously({ options: { data: { full_name: name.trim(), email: em || null, phone: ph || null, marketing_opt_in: !!(em && optin), birth_day: bd && bmo ? +bd : null, birth_month: bd && bmo ? +bmo : null, ref: getRef() } } });
     setBusy(false); if (error) return toast(errMsg(error));
     try { localStorage.removeItem(REF_KEY); } catch (e) {}
     toast('Your card is ready!'); load();
@@ -157,6 +158,8 @@ const ClientApp = ({ m, toast }) => {
         <label className="block text-sm font-semibold" htmlFor="f-mail">Email <span className="mut font-normal">(optional)</span></label>
         <input id="f-mail" type="email" value=${email} onInput=${e => setEmail(e.target.value)} className="w-full pnl rounded-xl px-4 py-3" placeholder="emma@example.com" autoComplete="email" inputMode="email"/>
         ${email.trim() ? html`<label className="flex items-start gap-3 text-sm cursor-pointer"><input type="checkbox" checked=${optin} onChange=${e => setOptin(e.target.checked)} className="mt-1 w-5 h-5 shrink-0 accent-[#E0218A]"/><span>Yes, send me offers and news by email. I can unsubscribe at any time.</span></label>` : null}
+        <label className="block text-sm font-semibold" htmlFor="f-wa">WhatsApp <span className="mut font-normal">(optional, with country code)</span></label>
+        <input id="f-wa" type="tel" value=${wa} onInput=${e => setWa(e.target.value)} className="w-full pnl rounded-xl px-4 py-3" placeholder="+66 81 234 5678" autoComplete="tel" inputMode="tel"/>
         <div className="block text-sm font-semibold">Birthday <span className="mut font-normal">(optional, get a free stamp 🎂)</span></div>
         <${BdayPick} bd=${bd} setBd=${setBd} bmo=${bmo} setBmo=${setBmo}/>
         <button disabled=${busy} className="w-full rounded-xl bg-[#E0218A] text-[#1a0010] font-bold py-3">${busy ? 'Creating…' : 'Get my card'}</button>
@@ -333,14 +336,14 @@ const Settings = ({ m, setM, toast }) => {
 const Customers = ({ m, toast }) => {
   const [rows, setRows] = useState(null); const [only, setOnly] = useState(false);
   useEffect(() => { (async () => {
-    const { data, error } = await sb.from('loyalty_cards').select('stamps,rewards_redeemed,last_visit_at,created_at,customers(full_name,email,marketing_opt_in,public_code,birth_day,birth_month)').eq('merchant_id', m.id).order('created_at', { ascending: false });
+    const { data, error } = await sb.from('loyalty_cards').select('stamps,rewards_redeemed,last_visit_at,created_at,customers(full_name,email,phone,marketing_opt_in,public_code,birth_day,birth_month)').eq('merchant_id', m.id).order('created_at', { ascending: false });
     if (error) { toast(errMsg(error)); setRows([]); return; }
-    setRows((data || []).map(r => ({ name: r.customers?.full_name || '', email: r.customers?.email || '', ok: !!r.customers?.marketing_opt_in, code: r.customers?.public_code || '', bday: r.customers?.birth_day ? `${r.customers.birth_day} ${MONTHS[r.customers.birth_month - 1]}` : '', stamps: r.stamps, rewards: r.rewards_redeemed, last: r.last_visit_at, joined: r.created_at })));
+    setRows((data || []).map(r => ({ name: r.customers?.full_name || '', email: r.customers?.email || '', wa: r.customers?.phone || '', ok: !!r.customers?.marketing_opt_in, code: r.customers?.public_code || '', bday: r.customers?.birth_day ? `${r.customers.birth_day} ${MONTHS[r.customers.birth_month - 1]}` : '', stamps: r.stamps, rewards: r.rewards_redeemed, last: r.last_visit_at, joined: r.created_at })));
   })(); }, [m.id]);
   if (!rows) return html`<p className="p-6 mut">Loading…</p>`;
   const list = only ? rows.filter(r => r.email && r.ok) : rows;
   const d = t => t ? new Date(t).toLocaleDateString('en-GB') : '';
-  const table = sep => [['Name', 'Email', 'OK for offers', 'Birthday', 'Card', 'Stamps', 'Rewards', 'Last visit', 'Joined'], ...list.map(r => [r.name, r.email, r.ok ? 'yes' : 'no', r.bday, r.code, r.stamps, r.rewards, d(r.last), d(r.joined)])]
+  const table = sep => [['Name', 'Email', 'WhatsApp', 'OK for offers', 'Birthday', 'Card', 'Stamps', 'Rewards', 'Last visit', 'Joined'], ...list.map(r => [r.name, r.email, r.wa, r.ok ? 'yes' : 'no', r.bday, r.code, r.stamps, r.rewards, d(r.last), d(r.joined)])]
     .map(l => l.map(v => { const x = String(v ?? ''); return sep === ',' && /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x.replace(/[\t\n]/g, ' '); }).join(sep)).join('\n');
   const copy = async () => { try { await navigator.clipboard.writeText(table('\t')); toast('Copied: paste it in Google Sheets'); } catch (e) { toast('Copy failed, use Download'); } };
   const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + table(',')], { type: 'text/csv;charset=utf-8' })); a.download = 'customers-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); };
@@ -356,7 +359,8 @@ const Customers = ({ m, toast }) => {
       ${list.length === 0 ? html`<li className="p-4 mut text-sm">No customers yet.</li>` : null}
       ${list.map((r, i) => html`<li key=${r.code + i} className="p-3 flex items-center gap-3 border-b last:border-0" style=${{ borderColor: 'var(--line)' }}>
         <div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">${r.name} <span className="mut font-normal text-xs">${r.code}</span></div>
-          <div className="text-xs mut truncate">${r.email || 'No email'}${r.email ? (r.ok ? ' · OK for offers' : ' · no offers') : ''}</div></div>
+          <div className="text-xs mut truncate">${r.email || 'No email'}${r.email ? (r.ok ? ' · OK for offers' : ' · no offers') : ''}</div>
+          ${r.wa ? html`<a href=${'https://wa.me/' + r.wa.replace(/\D/g, '')} target="_blank" rel="noopener" className="text-xs font-semibold text-emerald-600">WhatsApp ${r.wa}</a>` : null}</div>
         <div className="text-right shrink-0"><div className="text-sm font-bold tabular-nums">${r.stamps} / ${m.stamps_required}</div><div className="text-xs mut">${r.last ? d(r.last) : 'No visit yet'}</div></div></li>`)}
     </ul>
   </div>`;
