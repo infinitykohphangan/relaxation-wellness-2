@@ -405,6 +405,7 @@ const WaQueue = ({ m, toast, onCount }) => {
 
 const StaffApp = ({ m, setM, toast }) => {
   const [st, setSt] = useState({ loading: true }); const [tab, setTab] = useState('scan'); const [waN, setWaN] = useState(0);
+  useEffect(() => { if (st.role) sb.rpc('staff_wa_queue', { p_merchant: m.id }).then(({ data }) => setWaN((data || []).length)); }, [st.role]);
   const check = useCallback(async () => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session || session.user.is_anonymous) return setSt({ loading: false, login: true });
@@ -417,7 +418,6 @@ const StaffApp = ({ m, setM, toast }) => {
   if (st.loading) return html`<p className="p-6 mut">Loading…</p>`;
   if (st.login) return html`<${StaffLogin} onDone=${check} toast=${toast}/>`;
   if (st.denied) return html`<div className="p-5"><p>The account ${st.email} has no staff access.</p><button onClick=${logout} className="mt-3 rounded-xl pnl px-4 font-semibold">Switch account</button></div>`;
-  useEffect(() => { if (st.role) sb.rpc('staff_wa_queue', { p_merchant: m.id }).then(({ data }) => setWaN((data || []).length)); }, [st.role]);
   const tabs = [['scan', 'Scan', 'scan'], ['wa', waN ? `WhatsApp (${waN})` : 'WhatsApp', 'wa'], ['dash', 'Dashboard', 'chart'], ...(st.role === 'owner' ? [['cust', 'Customers', 'users'], ['set', 'Settings', 'set']] : [])];
   return html`<div>
     <div className="px-4 pt-3 flex items-center justify-between gap-2"><div className="min-w-0"><div className="brand text-xl">${m.name}</div><div className="text-xs mut truncate">Staff · ${st.email}</div></div>
