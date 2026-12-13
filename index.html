@@ -94,6 +94,7 @@ const Card = ({ m, code, stamps, bump }) => {
       <div className="h-2 rounded-full bg-white/15 mt-2 overflow-hidden"><div className="h-full rounded-full bg-[#E0218A] transition-all duration-500" style=${{ width: pct + '%' }}/></div>
       <div className="mt-3 flex items-center gap-2 text-sm"><${I} n="gift" s=${16} c="text-[#E0218A]"/><span>${nth(req + 1)} session: <b>${m.reward_label}</b></span></div>
       ${m.member_perk ? html`<div className="mt-1 flex items-center gap-2 text-sm"><${I} n="check" s=${16} c="text-[#E0218A]"/><span>Member perk: <b>${m.member_perk}</b></span></div>` : null}
+      <div className="mt-3 rounded-xl bg-[#E0218A] text-[#1a0010] text-sm font-bold px-3 py-2 flex items-center gap-2"><span aria-hidden="true">🤝</span><span>Invite a friend: get <b>+1 stamp</b> after their 1st session</span></div>
     </div>
   </div>`;
 };
