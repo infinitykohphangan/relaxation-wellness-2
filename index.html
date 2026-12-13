@@ -365,6 +365,14 @@ const StaffApp = ({ m, setM, toast }) => {
   </div>`;
 };
 
+const Unsub = ({ token, m }) => {
+  const [st, setSt] = useState('wait');
+  useEffect(() => { sb.rpc('unsubscribe', { p_unsub: token }).then(({ data, error }) => setSt(error ? 'err' : data ? 'ok' : 'unknown')); }, [token]);
+  return html`<div className="p-6 max-w-md mx-auto text-center space-y-3"><div className="brand text-3xl">${m.name}</div>
+    ${st === 'wait' ? html`<p className="mut">One moment…</p>` : st === 'ok' ? html`<p className="text-lg font-bold">You're unsubscribed.</p><p className="mut">You won't receive our emails anymore. Your loyalty card still works as usual.</p>` : html`<p className="text-lg font-bold">This link is not valid anymore.</p><p className="mut">If you still receive emails, just reply to one of them and we'll remove you.</p>`}
+    <a href=${location.pathname} className="inline-block mt-4 underline">Back to my card</a></div>`;
+};
+
 /* ===================== Application ===================== */
 const App = () => {
   const [m, setM] = useState(null); const [err, setErr] = useState(''); const isStaff = () => location.hash === '#staff' || new URLSearchParams(location.search).has('staff');
@@ -374,6 +382,7 @@ const App = () => {
   useEffect(() => { sb.from('merchants').select('*').eq('slug', MERCHANT_SLUG).single().then(({ data, error }) => error ? setErr(errMsg(error)) : setM(data)); }, []);
   if (err) return html`<p className="p-6">Could not load the app: ${err}</p>`;
   if (!m) return html`<p className="p-6 mut">Loading…</p>`;
+  const unsubTok = new URLSearchParams(location.search).get('unsub'); if (unsubTok) return html`<${Unsub} token=${unsubTok} m=${m}/>`;
   return html`<div className="min-h-screen"><div className="max-w-md mx-auto">
     ${route === '#staff' ? html`<${StaffApp} m=${m} setM=${setM} toast=${toast}/>` : html`<${ClientApp} m=${m} toast=${toast}/>`}
   </div><${Toast} msg=${msg}/></div>`;
