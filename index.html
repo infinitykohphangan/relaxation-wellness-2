@@ -152,6 +152,10 @@ const ClientApp = ({ m, toast }) => {
     </div>
     <${Card} m=${m} code=${cust.public_code} stamps=${card.stamps} bump=${bump}/>
     <button onClick=${() => setQr(true)} className="w-full mt-4 rounded-2xl bg-[#E0218A] text-[#1a0010] font-bold py-4 flex items-center justify-center gap-2 text-lg"><${I} n="qr" s=${22}/>Show my QR code</button>
+    ${(card.stamps + card.rewards_redeemed * m.stamps_required) >= 2 ? html`<a href="https://g.page/r/CTHwHAj6MyYMEBE/review" target="_blank" rel="noopener" className="mt-2 rounded-2xl pnl p-3 flex items-center gap-3 no-underline" style=${{ color: 'inherit' }}>
+      <span className="w-10 h-10 rounded-full grid place-items-center shrink-0 bg-[#E0218A] text-[#1a0010] text-lg" aria-hidden="true">★</span>
+      <span className="flex-1 min-w-0"><span className="block font-bold text-sm">Enjoying your visits?</span><span className="block text-xs mut">Leave us a quick Google review, it really helps!</span></span>
+      <span className="text-sm font-bold shrink-0">Review ›</span></a>` : null}
     <div className="grid grid-cols-2 gap-2 mt-2">
       <button onClick=${() => toast('Apple Wallet: coming soon')} className="rounded-xl bg-black text-white text-sm font-semibold flex items-center justify-center gap-2"><${I} n="wal" s=${16}/>Apple Wallet</button>
       <button onClick=${() => toast('Google Wallet: coming soon')} className="rounded-xl pnl text-sm font-semibold flex items-center justify-center gap-2"><${I} n="wal" s=${16}/>Google Wallet</button>
